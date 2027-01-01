@@ -526,8 +526,11 @@ function toMenu(text) { fight = null; zoomOn = darkTo = 0; speed = 1; $('res').t
 function pause() { if (state === 'fight') { clearInput(); setState('pause'); } }
 function say(text, secs = 1.3) { const e = $('say'); e.textContent = text; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); sayFor = secs; }
 
+let noPad = !navigator.getGamepads;
 function readPad(i) { // 手柄
-  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  if (noPad) return null;
+  let pads = [];
+  try { pads = [...navigator.getGamepads()].filter(Boolean); } catch (e) { noPad = true; return null; } // 有些内嵌窗口禁止读取手柄
   const g = pads[mode === 'cpu' ? 0 : i];
   if (!g || (mode === 'cpu' && i)) return null;
   const b = (n) => g.buttons[n] && g.buttons[n].pressed, last = readPad['l' + i] || {}, now = { a: b(0), s1: b(2), s2: b(3), ult: b(1), dodge: b(4) }, r = {};
