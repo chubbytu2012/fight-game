@@ -498,10 +498,18 @@ let state = 'menu', mode = store.get('mode') || 'cpu', level = Number(store.get(
 let fight = null, heroes = [], brains = [null, null], time = 0, acc = 0, speed = 1, slowFor = 0, shake = 0, zoom = 0, zoomOn = 0, dark = 0, darkTo = 0, sayFor = 0, comboFor = [0, 0], camX = 0, camD = 14, shownHp = [1, 1];
 const STEP = 1 / 60;
 const held = [{}, {}], tapped = [{}, {}], stick = { x: 0, z: 0 };
-const KEYS = { // [玩家, 动作]
-  KeyW: [0, 'up'], KeyS: [0, 'down'], KeyA: [0, 'left'], KeyD: [0, 'right'], KeyF: [0, 'a'], KeyG: [0, 's1'], KeyH: [0, 's2'], KeyR: [0, 'ult'], Space: [0, 'dodge'],
-  ArrowUp: [1, 'up'], ArrowDown: [1, 'down'], ArrowLeft: [1, 'left'], ArrowRight: [1, 'right'], KeyJ: [1, 'a'], KeyK: [1, 's1'], KeyL: [1, 's2'], KeyU: [1, 'ult'], KeyI: [1, 'dodge'],
+// 键位和模拟器玩《火影忍者》手游的默认方案一致：K 普攻，J 一技能，I 二技能，L 奥义，空格替身
+const WASD = { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' }, ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const KJIL = { KeyK: 'a', KeyJ: 's1', KeyI: 's2', KeyL: 'ult' };
+const LAYOUTS = { // 每个玩家的按键，以及屏幕上显示的名字（顺序：攻击、技能一、技能二、替身、奥义）
+  cpu: [{ ...WASD, ...ARROWS, ...KJIL, Space: 'dodge' }, {}],
+  pad: [{ ...WASD, ...KJIL, Space: 'dodge' }, { ...ARROWS, Numpad5: 'a', Numpad4: 's1', Numpad8: 's2', Numpad6: 'ult', Numpad0: 'dodge' }],
+  nopad: [{ ...WASD, KeyG: 'a', KeyF: 's1', KeyT: 's2', KeyH: 'ult', Space: 'dodge' }, { ...ARROWS, ...KJIL, KeyN: 'dodge' }],
 };
+const LABEL = { cpu: [['K', 'J', 'I', '空格', 'L']], pad: [['K', 'J', 'I', '空格', 'L'], ['小5', '小4', '小8', '小0', '小6']], nopad: [['G', 'F', 'T', '空格', 'H'], ['K', 'J', 'I', 'N', 'L']] };
+let numpad = store.get('numpad') !== 'no';
+const layout = () => (mode === 'cpu' ? 'cpu' : numpad ? 'pad' : 'nopad');
+const keyOf = (code) => { const i = LAYOUTS[layout()].findIndex((m) => m[code]); return i < 0 ? null : [i, LAYOUTS[layout()][i][code]]; };
 function setState(s) { state = s; document.body.className = s + (touch ? ' touch' : ''); if (s === 'fight' && document.activeElement) document.activeElement.blur(); }
 function setHero(i, index) { if (heroes[i]) heroes[i].free(); heroes[i] = buildHero(CHARS[index]); heroes[i].turn = i ? -1.18 : 1.18; }
 function clearInput() { for (const l of [held, tapped]) for (const o of l) for (const k in o) delete o[k]; stick.x = stick.z = 0; }
@@ -522,7 +530,7 @@ function readPad(i) { // 手柄
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   const g = pads[mode === 'cpu' ? 0 : i];
   if (!g || (mode === 'cpu' && i)) return null;
-  const b = (n) => g.buttons[n] && g.buttons[n].pressed, last = readPad['l' + i] || {}, now = { a: b(2), s1: b(3), s2: b(1), dodge: b(0), ult: b(5) || b(7) }, r = {};
+  const b = (n) => g.buttons[n] && g.buttons[n].pressed, last = readPad['l' + i] || {}, now = { a: b(0), s1: b(2), s2: b(3), ult: b(1), dodge: b(4) }, r = {};
   for (const k in now) r[k] = now[k] && !last[k];
   readPad['l' + i] = now;
   const dead = (v) => (Math.abs(v) > 0.25 ? v : 0);
@@ -531,9 +539,9 @@ function readPad(i) { // 手柄
 }
 function inputFor(i) {
   if (brains[i]) return think(brains[i], fight, i, STEP);
-  const from = mode === 'cpu' ? [0, 1] : [i], r = { x: 0, z: 0 };
-  for (const n of from) {
-    const h = held[n], t = tapped[n];
+  const r = { x: 0, z: 0 };
+  {
+    const h = held[i], t = tapped[i];
     r.x += (h.right ? 1 : 0) - (h.left ? 1 : 0); r.z += (h.down ? 1 : 0) - (h.up ? 1 : 0);
     for (const k of ['a', 's1', 's2', 'ult', 'dodge']) { if (t[k]) r[k] = true; delete t[k]; }
     if (h.a) r.a = true; // 按住攻击键会自动连打
@@ -631,11 +639,10 @@ function swing(p, h, id, e) { // 每次出手的招式特效
 
 // ---------- 界面 ----------
 const SK = ['a', 's1', 's2', 'dodge', 'ult'];
-const LABEL = { cpu: [['J', 'K', 'L', 'I', 'U']], duo: [['F', 'G', 'H', '空格', 'R'], ['J', 'K', 'L', 'I', 'U']] };
 function buildHud() {
   fight.f.forEach((p, i) => {
     document.querySelectorAll('.side')[i].innerHTML = `<div class="nm"><span>${p.c.name}</span>${mode === 'cpu' ? `<small>${i ? '电脑' : '你'}</small>` : `<small>玩家${i ? '二' : '一'}</small>`}<span class="win"></span><span class="win"></span></div><div class="hp"><i></i><i></i></div><div class="en"><b><i></i></b><b><i></i></b><b><i></i></b></div>`;
-    const l = LABEL[mode][i];
+    const l = LABEL[layout()][i];
     $('p' + i).innerHTML = l ? SK.map((k, n) => `<div class="sk" data-k="${k}"><kbd>${l[n]}</kbd><span>${k === 'a' ? '攻击' : k === 'dodge' ? '' : k === 'ult' ? '奥义' : p.c[k].name}</span><i></i></div>`).join('') : '';
     $('c' + i).style.opacity = 0;
   });
@@ -676,10 +683,13 @@ function menuText() {
   $('mduo').style.display = touch ? 'none' : '';
   $('lvl').style.display = mode === 'cpu' ? '' : 'none';
   $('lvl').textContent = `难度：${['简单', '普通', '困难'][level]}`;
+  $('np').style.display = mode === 'duo' ? '' : 'none';
+  $('np').textContent = `小键盘：${numpad ? '有' : '没有'}`;
   $('snd').textContent = `声音：${sound ? '开' : '关'}`;
   $('help').innerHTML = touch ? '左边摇杆移动，右边按钮出招。横着拿手机更好打。挨打时按替身可以逃走。'
-    : mode === 'cpu' ? '移动 WASD 或方向键　攻击 J　技能 K L　替身/闪避 I　奥义 U　暂停 Esc<br>挨打时按 I，会用替身逃到对手背后'
-      : '玩家一：WASD 移动，F 攻击，G H 技能，空格 替身/闪避，R 奥义<br>玩家二：方向键移动，J 攻击，K L 技能，I 替身/闪避，U 奥义';
+    : mode === 'cpu' ? '移动 WASD　攻击 K　技能 J I　奥义 L　替身/闪避 空格　暂停 Esc<br>挨打时按空格，会用替身逃到对手背后'
+      : numpad ? '玩家一：WASD 移动，K 攻击，J I 技能，L 奥义，空格 替身/闪避<br>玩家二：方向键移动，小键盘 5 攻击，4 8 技能，6 奥义，0 替身/闪避'
+        : '玩家一：WASD 移动，G 攻击，F T 技能，H 奥义，空格 替身/闪避<br>玩家二：方向键移动，K 攻击，J I 技能，L 奥义，N 替身/闪避';
 }
 
 function moveCamera(dt) {
@@ -741,12 +751,12 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM' && !e.repeat) toggleSound();
   if (e.code === 'Escape' && !e.repeat) { if (state === 'fight') pause(); else if (state === 'pause') resume(); return; }
   if (state === 'menu' && e.code === 'Enter' && e.target.tagName !== 'BUTTON') { begin(); return; }
-  const k = KEYS[e.code];
+  const k = keyOf(e.code);
   if (state !== 'fight' || !k) return;
   e.preventDefault();
   if (!e.repeat) { held[k[0]][k[1]] = true; tapped[k[0]][k[1]] = true; }
 });
-addEventListener('keyup', (e) => { const k = KEYS[e.code]; if (k) delete held[k[0]][k[1]]; });
+addEventListener('keyup', (e) => { const k = keyOf(e.code); if (k) delete held[k[0]][k[1]]; });
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 function resume() { startAudio(); setState('fight'); }
@@ -767,6 +777,7 @@ for (const i of [0, 1]) $('k' + i).addEventListener('click', (e) => { const b = 
 $('mcpu').addEventListener('click', () => { mode = 'cpu'; store.set('mode', mode); menuText(); });
 $('mduo').addEventListener('click', () => { mode = 'duo'; store.set('mode', mode); menuText(); });
 $('lvl').addEventListener('click', () => { level = (level + 1) % 3; store.set('level', level); menuText(); });
+$('np').addEventListener('click', () => { numpad = !numpad; store.set('numpad', numpad ? 'yes' : 'no'); menuText(); });
 $('snd').addEventListener('click', toggleSound);
 $('go').addEventListener('click', begin);
 $('cont').addEventListener('click', resume);
@@ -777,7 +788,7 @@ addEventListener('error', (e) => { fight = null; setState('menu'); $('res').text
 window.moon = { get fight() { return fight; }, get state() { return state; }, get tier() { return tier; }, get fx() { return fx.length; }, get info() { return renderer.info; }, auto(a, b) { brains = [createBrain(a), createBrain(b)]; }, pick(a, b) { picks = [a, b]; setHero(0, a); setHero(1, b); menuText(); }, tick };
 
 picks = [0, 1].map((i) => { const v = Number(store.get('p' + i) ?? i); return CHARS[v] ? v : i; });
-if (touch || !LABEL[mode]) mode = 'cpu';
+if (touch || mode !== 'duo') mode = 'cpu';
 if (!(level >= 0 && level <= 2)) level = 1;
 setHero(0, picks[0]); setHero(1, picks[1]);
 menuText(); setState('menu');
