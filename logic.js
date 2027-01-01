@@ -39,36 +39,36 @@ const area = (t, r, d, more = {}) => ({ t, r, rz: 1.3, d, stun: 0.5, kx: 0.5, ky
 
 // ---------- 忍者 ----------
 const CHARS = [
-  { id: 'flame', type: '普攻体', name: '烈牙', title: '炎狼拳士', color: '#ff5a2a', speed: 6.6, hp: 1420, text: '六段普攻，贴身爆发', atk: chain('jab cross kick sweep upper slam', 2.1, 1.14, 1.06),
+  { id: 'flame', type: '体术型', name: '烈牙', title: '炎狼拳士', color: '#ff5a2a', speed: 6.6, hp: 1420, text: '六段普攻，贴身爆发', atk: chain('jab cross kick sweep upper slam', 2.1, 1.14, 1.06),
     s1: { name: '焰爪突', cd: 7, dur: 0.66, dash: [0.12, 0.42, 20], ai: [1.5, 6.5], hits: [hit(0.18, 1.8, 26), hit(0.28, 1.8, 26), hit(0.4, 2, 46, { ky: 9, sweep: true, big: true })] },
     s2: { name: '升炎', cd: 10, dur: 0.72, armor: true, ai: [0, 2.2], hits: [hit(0.2, 2.2, 40, { ky: 10, back: 1.5, sweep: true }), hit(0.34, 2.2, 60, { ky: 9, back: 1.5, big: true })] },
     ult: { name: '狼炎吞天', dur: 1.9, dash: [0.3, 0.72, 20], ai: [0, 7.5], hits: [0.4, 0.5, 0.6, 0.7].map((t) => hit(t, 2.6, 34, { z: 1.8, stun: 0.9, back: 1, sweep: true })).concat([hit(1.15, 5, 260, { z: 2.6, kx: 6, ky: 11, back: 5, big: true, sweep: true })]) } },
-  { id: 'shade', type: '普攻体', name: '影蝶', title: '无面刺客', color: '#c77dff', speed: 7.5, hp: 1300, text: '七段普攻，速度最快', atk: chain('jab cross jab kick spin sweep slam', 2.1, 1.25, 0.88),
+  { id: 'shade', type: '体术型', name: '影蝶', title: '无面刺客', color: '#c77dff', speed: 7.5, hp: 1300, text: '七段普攻，速度最快', atk: chain('jab cross jab kick spin sweep slam', 2.1, 1.25, 0.88),
     s1: { name: '蝶影镖', cd: 6, dur: 0.4, ai: [3, 10], shots: [-1, 0, 1].map((i) => ({ t: 0.12, kind: 'dart', v: 18, vz: i * 3.2, life: 0.9, r: 0.65, d: 34, stun: 0.6, kx: 1, ky: 0 })) },
     s2: { name: '瞬身斩', cd: 9, dur: 0.58, warp: 0.18, ai: [2, 10], safe: [0.05, 0.26], hits: [hit(0.28, 2.3, 36, { back: 1.4 }), hit(0.4, 2.4, 52, { back: 1.4, ky: 9, big: true, sweep: true })] },
     ult: { name: '千蝶乱舞', dur: 2, warp: 0.3, ai: [0, 9], hits: [0.38, 0.5, 0.62, 0.74, 0.86, 0.98, 1.1].map((t) => hit(t, 3.4, 24, { z: 2, back: 3.4, stun: 0.7, sweep: true })).concat([hit(1.4, 4, 220, { z: 2.6, back: 4, kx: 6, ky: 11, big: true, sweep: true })]) } },
-  { id: 'wind', type: '普攻体', name: '青岚', title: '风刃剑客', color: '#3ddc97', speed: 6.9, hp: 1410, text: '五段长剑，打得最远', atk: chain('cross jab spin upper slam', 2.8, 1.08, 1.12),
+  { id: 'wind', type: '体术型', name: '青岚', title: '风刃剑客', color: '#3ddc97', speed: 6.9, hp: 1410, text: '五段长剑，打得最远', atk: chain('cross jab spin upper slam', 2.8, 1.08, 1.12),
     s1: { name: '风斩', cd: 6, dur: 0.46, ai: [2.5, 9], shots: [{ t: 0.16, kind: 'wave', v: 15, life: 0.9, r: 1, d: 68, stun: 0.7, kx: 2, ky: 0 }] },
     s2: { name: '旋风连斩', cd: 10, dur: 0.95, armor: true, dash: [0.1, 0.7, 6], ai: [0, 4], hits: [0.16, 0.3, 0.44, 0.58].map((t) => hit(t, 2.2, 20, { back: 2.2, z: 1.5, sweep: true })).concat([hit(0.72, 2.6, 44, { back: 2.2, z: 1.5, ky: 10, big: true, sweep: true })]) },
     ult: { name: '一闪·断空', dur: 1.9, dash: [0.34, 0.5, 46], through: true, ai: [0, 8.5], hits: [hit(0.36, 2, 70, { z: 2.2, back: 2, stun: 1.4, sweep: true }), hit(0.44, 2, 70, { z: 2.2, back: 6, stun: 1.4, sweep: true }), hit(1.2, 11, 260, { z: 5, back: 11, kx: 3, ky: 11, big: true, sweep: true })] } },
-  { id: 'rock', type: '普攻体', name: '铁山', title: '岩拳武僧', color: '#c98a4b', speed: 5.7, hp: 1460, text: '普攻带抓取，专克霸体', atk: chain('jab cross sweep upper throw', 2.2, 0.95, 1.12),
+  { id: 'rock', type: '体术型', name: '铁山', title: '岩拳武僧', color: '#c98a4b', speed: 5.7, hp: 1460, text: '普攻带抓取，专克霸体', atk: chain('jab cross sweep upper throw', 2.2, 0.95, 1.12),
     s1: { name: '崩山摔', cd: 8, dur: 0.95, armor: true, dash: [0.1, 0.24, 14], ai: [0, 3.4], hits: [hit(0.22, 2, 20, { grab: 0.55 }), hit(0.72, 2.6, 82, { ky: 10, big: true, sweep: true })] },
     s2: { name: '裂地拳', cd: 10, dur: 0.72, ai: [0, 5], hits: [hit(0.26, 5, 84, { z: 1.6, ky: 9.5, big: true, sweep: true })] },
     ult: { name: '万钧·落岳', dur: 2, ai: [0, 6.5], hits: [hit(0.4, 6.5, 60, { z: 3, back: 3, grab: 1 }), hit(1.35, 6.5, 330, { z: 4, back: 6, kx: 3, ky: 12, big: true, sweep: true })] } },
 
-  { id: 'frost', type: '技能体', name: '霜铃', title: '冰扇舞姬', color: '#45d4ff', speed: 6.4, hp: 1330, text: '扇子会飞回来，冰棘连环', atk: chain('jab cross kick slam', 2.3, 1, 0.9),
+  { id: 'frost', type: '忍术型', name: '霜铃', title: '冰扇舞姬', color: '#45d4ff', speed: 6.4, hp: 1330, text: '扇子会飞回来，冰棘连环', atk: chain('jab cross kick slam', 2.3, 1, 0.9),
     s1: { name: '回雪扇', cd: 7, dur: 0.46, ai: [2.5, 9], shots: [{ t: 0.14, kind: 'fan', v: 13, life: 1.5, r: 0.9, d: 40, stun: 0.65, kx: 0.5, ky: 0, back: true }], next: { name: '踏雪', dur: 0.4, warp: 0.12, safe: [0, 0.3], hits: [hit(0.2, 2.2, 44, { ky: 9, back: 1.4, sweep: true })] } },
     s2: { name: '冰棘阵', cd: 9, dur: 0.66, ai: [1, 6.5], hits: [0, 1, 2, 3].map((i) => hit(0.22 + i * 0.06, 2.4 + i * 1.7, 76, { from: 0.2 + i * 1.7, ky: 10, kx: 0.5, back: 0, once: 'ice', big: true, sweep: true })), next: { name: '碎棘', dur: 0.5, zones: [zone(0.14, 'icebloom', 'target', 0.9, [area(0.1, 1.8, 70, { ky: 9, sweep: true, big: true })])] } },
     ult: { name: '万里霜天', dur: 2, ai: [0, 6.5], hits: [hit(0.35, 6.8, 60, { z: 4, back: 6.8, stun: 1.6, kx: 0, freeze: true, sweep: true }), hit(1.35, 7.5, 320, { z: 4, back: 7.5, kx: 6, ky: 11, big: true, sweep: true })] } },
-  { id: 'thunder', type: '技能体', name: '雷藏', title: '雷鼓力士', color: '#ffc928', speed: 5.6, hp: 1430, text: '技能带霸体，一路冲撞', atk: chain('jab cross upper slam', 2.2, 0.88, 1),
+  { id: 'thunder', type: '忍术型', name: '雷藏', title: '雷鼓力士', color: '#ffc928', speed: 5.6, hp: 1380, text: '技能带霸体，一路冲撞', atk: chain('jab cross upper slam', 2.2, 0.88, 1),
     s1: { name: '震地鼓', cd: 8, dur: 0.66, armor: true, ai: [0, 3], hits: [hit(0.28, 3.3, 52, { back: 3.3, z: 2.4, stun: 0.9, kx: 0.5, big: true })], next: { name: '二重鼓', dur: 0.7, armor: true, hits: [hit(0.26, 3.6, 66, { back: 3.6, z: 2.6, ky: 10, big: true, sweep: true })] } },
     s2: { name: '蛮雷冲', cd: 9, dur: 0.85, armor: true, dash: [0.18, 0.58, 18], ai: [2, 7.5], hits: [hit(0.28, 1.9, 34, { stun: 0.7, kx: 11 }), hit(0.54, 2.4, 58, { kx: 2, ky: 9, big: true, sweep: true })] },
     ult: { name: '天雷落', dur: 2, ai: [0, 8], hits: [hit(0.45, 9, 60, { z: 4, back: 9, stun: 1.1, kx: 0, sweep: true }), hit(0.85, 9, 80, { z: 4, back: 9, stun: 0.9, kx: 0, sweep: true }), hit(1.3, 9, 240, { z: 4, back: 9, kx: 4, ky: 12, big: true, sweep: true })] } },
-  { id: 'ink', type: '技能体', name: '墨尘', title: '水墨画师', color: '#8fa3b8', speed: 6.3, hp: 1300, text: '画出猛兽，还能瞬移到墨里', atk: chain('cross jab sweep slam', 2.5, 1, 0.9),
+  { id: 'ink', type: '忍术型', name: '墨尘', title: '水墨画师', color: '#8fa3b8', speed: 6.3, hp: 1300, text: '画出猛兽，还能瞬移到墨里', atk: chain('cross jab sweep slam', 2.5, 1, 0.9),
     s1: { name: '墨虎', cd: 7, dur: 0.5, ai: [2.5, 9.5], shots: [{ t: 0.18, kind: 'tiger', v: 12, life: 1.2, r: 1, d: 52, stun: 0.75, kx: 3, ky: 0 }], next: { name: '墨爆', dur: 0.46, zones: [zone(0.1, 'inkburst', 'target', 0.8, [area(0.1, 1.9, 62, { ky: 10, sweep: true, big: true })])] } },
     s2: { name: '泼墨', cd: 10, dur: 0.5, ai: [1, 9], zones: [zone(0.16, 'inkpool', 'target', 2, [area(0.35, 1.9, 36, { stun: 0.9 }), area(0.8, 1.9, 30, { stun: 0.9 })])], next: { name: '入画', dur: 0.5, warp: 0.1, safe: [0, 0.3], hits: [hit(0.24, 2.5, 52, { back: 1.5, ky: 10, big: true, sweep: true })] } },
     ult: { name: '万象成画', dur: 2, ai: [0, 8], hits: [0.4, 0.6, 0.8, 1].map((t) => hit(t, 9, 32, { z: 4, back: 9, stun: 0.8, kx: 0, sweep: true })).concat([hit(1.35, 9, 250, { z: 4, back: 9, kx: 4, ky: 11, big: true, sweep: true })]) } },
-  { id: 'thread', type: '技能体', name: '绯音', title: '丝线偶师', color: '#ff4f86', speed: 6.4, hp: 1410, text: '远距离抓人，傀儡助攻', atk: chain('jab cross spin slam', 2.4, 1, 0.88),
+  { id: 'thread', type: '忍术型', name: '绯音', title: '丝线偶师', color: '#ff4f86', speed: 6.5, hp: 1470, text: '远距离抓人，傀儡助攻', atk: chain('jab cross spin slam', 2.4, 1.05, 0.96),
     s1: { name: '牵丝', cd: 9, dur: 0.62, ai: [1, 6.5], hits: [hit(0.2, 6.5, 24, { z: 0.9, grab: 0.55, pull: true })], next: { name: '绞丝', dur: 0.56, hits: [hit(0.16, 2.8, 30), hit(0.3, 2.8, 56, { ky: 10, big: true, sweep: true })] } },
     s2: { name: '傀儡舞', cd: 10, dur: 0.44, ai: [0, 7], zones: [zone(0.14, 'puppet', 'target', 1.3, [0.15, 0.4, 0.65].map((t) => area(t, 1.6, 20, { stun: 0.6, sweep: true })).concat([area(0.95, 1.8, 44, { ky: 9.5, sweep: true, big: true })]))] },
     ult: { name: '千丝缚', dur: 2, ai: [0, 8], hits: [hit(0.4, 8.5, 60, { z: 4, back: 3, grab: 1 }), hit(0.8, 8.5, 60, { z: 4, back: 3, stun: 1, kx: 0 }), hit(1.35, 9, 260, { z: 4, back: 4, kx: 3, ky: 11, big: true, sweep: true })] } },
@@ -122,7 +122,7 @@ function nextRound(g) {
 }
 
 // ---------- 受击 ----------
-// 身体强度：0 普通，1 硬体（放技能时，普攻打不断），2 霸体（只怕抓取），3 金刚体（放奥义、秘卷、通灵时，打不断）
+// 身体强度：0 普攻体（普攻和走路时），1 技能体（放技能的全过程，普攻打不断），2 霸体（只怕抓取），3 金刚体（放奥义、秘卷、通灵时，打不断）
 function bodyOf(p) {
   if (p.state === 'cast' || (p.state === 'move' && p.move.kind === 'ult')) return 3;
   if (p.superFor > 0 || (p.state === 'move' && p.move.armor)) return 2;
@@ -139,7 +139,7 @@ function takeHit(g, p, o, h, level, dir, ev) {
   const breaks = h.grab ? body < 3 : body === 0 || (body === 1 && level >= 1);
   if (!inCombo) { o.taken = o.comboHits = o.prot = o.swept = o.ground = 0; o.bounced = false; }
   const color = guard(o), less = level === 3 ? 1 : [1, 0.9, Math.max(0.5, 0.7 - (o.prot / o.maxHp - RED))][color];
-  const dmg = Math.max(1, Math.round(h.d * less * (breaks ? 1 : 0.5)));
+  const dmg = Math.max(1, Math.round(h.d * less * (breaks ? 1 : level ? 0.5 : 0.25))); // 普攻打在技能体上只有很少的伤害
   o.hp = Math.max(g.train ? 1 : 0, o.hp - dmg);
   o.taken += dmg; o.comboHits++;
   if (level < 3) p.energy = Math.min(MAX_ENERGY, p.energy + dmg * 0.3);

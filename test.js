@@ -62,6 +62,22 @@ L.SCROLLS.concat(L.BEASTS).forEach((it) => {
   const g = setup(one(3), one(0), 1.5); // 崩山摔抓住后狂按替身
   for (let i = 0; i < 30; i++) { const s = g.f[1].state; const ev = L.stepFight(g, [{ x: 0, z: 0, s1: i === 0 }, { x: 0, z: 0, dodge: s === 'grab' }], DT); assert.ok(!ev.some((e) => e.type === 'sub')); }
 }
+// 3b. 普攻体打不过技能体：同时出手，放技能的人不会被打断，普攻的人会挨打
+for (let c = 0; c < N; c++) for (const k of ['s1', 's2']) for (let foe = 0; foe < N; foe++) for (const late of [0, 3]) {
+  const g = setup(one(foe), one(c), 1.6);
+  g.f[1].hp = g.f[1].maxHp = 1e5; g.f[0].hp = g.f[0].maxHp = 1e5;
+  let lost = false, seen = false;
+  for (let i = 0; i < 70; i++) {
+    const ev = L.stepFight(g, [{ x: 0, z: 0, a: i >= late }, { x: 0, z: 0, [k]: i === 0 }], DT);
+    if (g.f[1].state === 'move' && g.f[1].move.kind === k) seen = true;
+    if (seen && !lost && g.f[1].state === 'move') assert.ok(!['stun', 'air'].includes(g.f[1].state));
+    if (ev.some((e) => e.type === 'hit' && e.to === 0)) lost = true;
+    if (!lost && seen) assert.ok(g.f[1].state !== 'stun' && g.f[1].state !== 'air', `${L.CHARS[c].name} 的 ${k} 被 ${L.CHARS[foe].name} 的普攻打断了`);
+    if (lost) break;
+  }
+  assert.ok(seen && lost, `${L.CHARS[c].name} 的 ${k} 没压住 ${L.CHARS[foe].name} 的普攻`);
+}
+console.log('技能体压制普攻体：通过');
 // 4. 替身：用掉一颗豆，15 秒内不能再用
 {
   const g = setup(one(0), one(1), 1.6);

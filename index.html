@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>影月对决</title>
-<meta name="claude:search" content="3D 忍者格斗网页游戏。八名原创忍者，分普攻体和技能体，有连招、抓取、替身、奥义、秘卷和四象通灵。可以打电脑、双人同键盘、三人车轮战、闯关和训练。Ninja arena fighting game, versus, two players.">
+<meta name="claude:search" content="3D 忍者格斗网页游戏。八名原创忍者，有连招、抓取、替身、奥义、秘卷和四象通灵。可以打电脑、双人同键盘、三人车轮战、闯关和训练。Ninja arena fighting game, versus, two players.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#0d2233;color:#fff;touch-action:none;
@@ -95,6 +95,15 @@ h1{margin:0;font-size:clamp(40px,8vw,84px);line-height:1;font-weight:400}
 #foot button.on{background:#fff;color:#14202b}
 #foot #go{background:#d9262e;font-size:22px;padding:0 42px}
 #help{flex-basis:100%;text-align:center;font-size:14px;text-shadow:0 1px 4px #000}
+#keys{position:fixed;inset:0;display:none;place-items:center;overflow:auto;padding:16px;background:#06121cd9}
+.keys #keys{display:grid}
+#kbox{width:min(760px,100%)}#kbox h2{margin:0;font-size:30px}#kbox p{margin:2px 0 12px}
+#klist{display:flex;gap:18px}#klist>div{flex:1}#klist h3{margin:0 0 6px;font-size:17px}
+#klist button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:38px;margin-bottom:5px;padding:0 14px;background:#17384b;font-size:16px}
+#klist button b{color:#ffe08a;font-size:18px}#klist button.on{background:#d9262e}#klist button.on b{color:#fff}
+.kfoot{display:flex;gap:10px;margin-top:8px}.kfoot button{flex:1;min-height:48px;font-weight:700;background:#24465c}#kok{background:#d9262e}
+.body{display:inline-block;min-height:21px;font-size:13px;font-weight:800;padding:1px 9px;border-radius:5px;margin-top:2px;text-shadow:none}
+.body[data-t=""]{visibility:hidden}.body[data-t="普攻体"]{background:#e9eef2;color:#14202b}.body[data-t="技能体"]{background:#2f8cff}.body[data-t="霸体"]{background:#ffb01f;color:#14202b}.body[data-t="金刚体"]{background:#ff3fb4}
 #rest{position:fixed;inset:0;display:none;place-content:center;gap:12px;background:#06121cc9;text-align:center}
 .pause #rest{display:grid}
 #rest h2{margin:0;font-size:40px}#rest button{min-height:52px;min-width:240px;font-size:19px;font-weight:700;background:#d9262e}#rest button+button{background:#24465c}
@@ -118,10 +127,11 @@ h1{margin:0;font-size:clamp(40px,8vw,84px);line-height:1;font-weight:400}
   <div id="head"><h1>影月对决</h1><div id="res">选好忍者，开打</div></div>
   <div class="pick" id="k0"></div><div class="pick" id="k1"></div>
   <div id="foot">
-    <span id="modes"></span><button id="fmt"></button><button id="lvl"></button><button id="np"></button><button id="snd"></button><button id="go">开战</button>
+    <span id="modes"></span><button id="fmt"></button><button id="lvl"></button><button id="np"></button><button id="kb">改按键</button><button id="snd"></button><button id="go">开战</button>
     <div id="help"></div>
   </div>
 </div>
+<div id="keys"><div id="kbox"><h2>改按键</h2><p>点一个动作，再按你想要的键。和别的动作重复时会自动互换。</p><div id="klist"></div><div class="kfoot"><button id="kdef">恢复默认</button><button id="kok">好了</button></div></div></div>
 <div id="rest"><h2>暂停</h2><button id="cont">继续</button><button id="quit">回到选人</button></div>
 <script src="lib/three.min.js"></script>
 <script src="logic.js"></script>

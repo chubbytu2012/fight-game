@@ -630,18 +630,30 @@ let squads = [[0, 1, 2], [4, 5, 6]], slots = [0, 0], scrolls = [0, 1], beasts = 
 let fight = null, heroes = [], brains = [null, null], time = 0, acc = 0, speed = 1, slowFor = 0, shake = 0, zoom = 0, zoomOn = 0, dark = 0, darkTo = 0, sayFor = 0, comboFor = [0, 0], camX = 0, camD = 14, shownHp = [1, 1];
 const STEP = 1 / 60;
 const held = [{}, {}], tapped = [{}, {}], stick = { x: 0, z: 0 };
-// 键位和模拟器玩《火影忍者》手游的默认方案一致：K 普攻，J 一技能，I 二技能，L 奥义，空格替身
-const WASD = { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' }, ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
-const KJIL = { KeyK: 'a', KeyJ: 's1', KeyI: 's2', KeyL: 'ult' }, ER = { KeyE: 'scroll', KeyR: 'beast' };
-const LAYOUTS = { // 每个玩家的按键，以及屏幕上显示的名字（顺序见 SK）
-  cpu: [{ ...WASD, ...ARROWS, ...KJIL, ...ER, Space: 'dodge' }, {}],
-  pad: [{ ...WASD, ...KJIL, ...ER, Space: 'dodge' }, { ...ARROWS, Numpad5: 'a', Numpad4: 's1', Numpad8: 's2', Numpad6: 'ult', Numpad0: 'dodge', Numpad7: 'scroll', Numpad9: 'beast' }],
-  nopad: [{ ...WASD, ...ER, KeyG: 'a', KeyF: 's1', KeyT: 's2', KeyH: 'ult', Space: 'dodge' }, { ...ARROWS, ...KJIL, KeyN: 'dodge', KeyU: 'scroll', KeyO: 'beast' }],
+// 键位：J 普攻，U I 技能，O 奥义，空格替身，M 秘卷，N 通灵。菜单里可以自己改
+const KEYNAMES = { up: '上', down: '下', left: '左', right: '右', a: '普攻', s1: '一技能', s2: '二技能', ult: '奥义', dodge: '替身 / 闪避', scroll: '秘卷', beast: '通灵' };
+const WASD = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' }, ARROWS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+const JUIO = { a: 'KeyJ', s1: 'KeyU', s2: 'KeyI', ult: 'KeyO', scroll: 'KeyM', beast: 'KeyN' };
+const DEFAULTS = {
+  cpu: [{ ...WASD, ...JUIO, dodge: 'Space' }],
+  pad: [{ ...WASD, ...JUIO, dodge: 'Space' }, { ...ARROWS, a: 'Numpad1', s1: 'Numpad4', s2: 'Numpad5', ult: 'Numpad6', dodge: 'Numpad0', scroll: 'Numpad3', beast: 'Numpad2' }],
+  nopad: [{ ...WASD, a: 'KeyF', s1: 'KeyR', s2: 'KeyT', ult: 'KeyY', dodge: 'Space', scroll: 'KeyB', beast: 'KeyV' }, { ...ARROWS, ...JUIO, dodge: 'KeyK' }],
 };
-const LABEL = { cpu: [['K', 'J', 'I', '空格', 'L', 'E', 'R']], pad: [['K', 'J', 'I', '空格', 'L', 'E', 'R'], ['小5', '小4', '小8', '小0', '小6', '小7', '小9']], nopad: [['G', 'F', 'T', '空格', 'H', 'E', 'R'], ['K', 'J', 'I', 'N', 'L', 'U', 'O']] };
+const copyKeys = () => JSON.parse(JSON.stringify(DEFAULTS));
+let binds = copyKeys();
+try { // 读出自己改过的按键，缺的用默认补上
+  const v = JSON.parse(store.get('keys'));
+  for (const l in binds) binds[l].forEach((m, i) => { for (const k in m) if (v && v[l] && v[l][i] && typeof v[l][i][k] === 'string') m[k] = v[l][i][k]; });
+} catch (e) { /* 没改过 */ }
 let numpad = store.get('numpad') !== 'no';
 const layout = () => (mode !== 'duo' ? 'cpu' : numpad ? 'pad' : 'nopad');
-const keyOf = (code) => { const i = LAYOUTS[layout()].findIndex((m) => m[code]); return i < 0 ? null : [i, LAYOUTS[layout()][i][code]]; };
+function keyOf(code) { // 这个键是谁的什么动作
+  const l = binds[layout()];
+  for (let i = 0; i < l.length; i++) for (const k in l[i]) if (l[i][k] === code) return [i, k];
+  if (layout() === 'cpu') for (const k in ARROWS) if (ARROWS[k] === code) return [0, k]; // 单人时方向键也能移动
+  return null;
+}
+const keyLabel = (c) => ({ Space: '空格', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: '左Shift', ShiftRight: '右Shift', ControlLeft: '左Ctrl', ControlRight: '右Ctrl', Enter: '回车', NumpadEnter: '小回车', NumpadAdd: '小+', NumpadSubtract: '小-', NumpadMultiply: '小*', NumpadDivide: '小/', NumpadDecimal: '小.', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`' }[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, '小'));
 function setState(s) { state = s; document.body.className = s + (touch ? ' touch' : ''); if (s === 'fight' && document.activeElement) document.activeElement.blur(); }
 function setHero(i, index) { if (heroes[i]) heroes[i].free(); heroes[i] = buildHero(CHARS[index]); heroes[i].turn = i ? -1.18 : 1.18; }
 function clearInput() { for (const l of [held, tapped]) for (const o of l) for (const k in o) delete o[k]; stick.x = stick.z = 0; }
@@ -755,6 +767,7 @@ function react(e) {
       if (!calm) shake = Math.max(shake, e.big ? 0.32 : 0.1);
       noise(e.big ? 0.5 : 0.28, e.big ? 0.22 : 0.1, e.big ? 900 : 1700); tone(e.big ? 0.4 : 0.2, e.big ? 0.22 : 0.1, e.big ? 150 : 210, 50, 'square');
       if (e.grab) say('抓取', 0.4);
+      if (e.armor && !e.level) { sprite('ring', 0xffe28a, e.x, e.y, e.z + 0.6, 2.6, 0.22); tone(0.2, 0.12, 1300, 700, 'triangle'); } // 普攻打在技能体上，被弹开
       if (e.combo > 1) { const c = $('c' + e.who); c.innerHTML = `<b>${e.combo}</b> 连击<br>伤害 ${o.taken}`; c.style.opacity = 1; comboFor[e.who] = 1.1; }
       break;
     }
@@ -843,9 +856,9 @@ const nameOf = (p, k) => ({ a: '普攻', dodge: '替身', ult: '奥义', scroll:
 function buildHud() {
   fight.f.forEach((p, i) => {
     const marks = fight.team ? fight.teams[i].map((t, n) => `<span class="dot ${n < fight.idx[i] ? 'out' : ''}" style="background:${CHARS[t.char].color}"></span>`).join('') : mode === 'train' ? '' : '<span class="win"></span>'.repeat(fight.need);
-    document.querySelectorAll('.side')[i].innerHTML = `<div class="nm"><span>${p.c.name}</span><small>${mode === 'duo' ? `玩家${i ? '二' : '一'}` : i ? (mode === 'train' ? '木桩' : '电脑') : '你'}</small>${marks}</div><div class="hp"><i></i><i></i></div><div class="en">${'<b><i></i></b>'.repeat(4)}</div><div class="subcd"></div>`;
-    const l = LABEL[layout()][i];
-    $('p' + i).innerHTML = l ? SK.map((k, n) => `<div class="sk" data-k="${k}"><kbd>${l[n]}</kbd><span>${nameOf(p, k)}</span><i></i></div>`).join('') : '';
+    document.querySelectorAll('.side')[i].innerHTML = `<div class="nm"><span>${p.c.name}</span><small>${mode === 'duo' ? `玩家${i ? '二' : '一'}` : i ? (mode === 'train' ? '木桩' : '电脑') : '你'}</small>${marks}</div><div class="hp"><i></i><i></i></div><div class="en">${'<b><i></i></b>'.repeat(4)}</div><div class="subcd"></div><div class="body"></div>`;
+    const l = binds[layout()][i];
+    $('p' + i).innerHTML = l ? SK.map((k) => `<div class="sk" data-k="${k}"><kbd>${keyLabel(l[k])}</kbd><span>${nameOf(p, k)}</span><i></i></div>`).join('') : '';
     $('c' + i).style.opacity = 0;
   });
   $('p1').classList.toggle('two', mode === 'duo'); $('p0').classList.toggle('two', mode === 'duo');
@@ -864,6 +877,8 @@ function hud(dt) {
     bar.classList.toggle('low', r < 0.25);
     const g = ['stun', 'air', 'grab', 'down'].includes(p.state) ? guard(p) : 0;
     bar.classList.toggle('yellow', g === 1); bar.classList.toggle('red', g === 2);
+    const tag = ['stun', 'air', 'grab', 'down', 'rise', 'ko'].includes(p.state) ? '' : ['', '技能体', '霸体', '金刚体'][bodyOf(p)] || (p.state === 'move' ? '普攻体' : ''), b = s.querySelector('.body');
+    setText(b, tag); b.dataset.t = tag;
     setText(s.querySelector('.subcd'), p.subCd > 0 ? `替身 ${Math.ceil(p.subCd)} 秒` : p.energy < BEAN ? '没有豆，不能替身' : '替身就绪');
     s.querySelectorAll('.win').forEach((w, n) => w.classList.toggle('on', p.wins > n));
     const full = p.energy >= MAX_ENERGY, en = s.querySelector('.en');
@@ -902,16 +917,36 @@ function menuText() {
   $('np').style.display = mode === 'duo' ? '' : 'none';
   $('np').textContent = `小键盘：${numpad ? '有' : '没有'}`;
   $('snd').textContent = `声音：${sound ? '开' : '关'}`;
+  $('kb').style.display = touch ? 'none' : '';
+  const line = (m) => `${['up', 'left', 'down', 'right'].map((k) => keyLabel(m[k])).join('')} 移动　${keyLabel(m.a)} 普攻　${keyLabel(m.s1)} ${keyLabel(m.s2)} 技能　${keyLabel(m.ult)} 奥义　${keyLabel(m.dodge)} 替身/闪避　${keyLabel(m.scroll)} 秘卷　${keyLabel(m.beast)} 通灵`;
+  const l = binds[layout()];
   $('help').innerHTML = touch ? '左边摇杆移动，右边按钮出招。横着拿手机更好打。挨打时按替身可以逃走。'
-    : mode !== 'duo' ? 'WASD 移动　K 普攻（可按住）　J I 技能　L 奥义　空格 替身/闪避　E 秘卷　R 通灵　Esc 暂停'
-      : numpad ? '玩家一：WASD，K 普攻，J I 技能，L 奥义，空格 替身，E 秘卷，R 通灵<br>玩家二：方向键，小键盘 5 普攻，4 8 技能，6 奥义，0 替身，7 秘卷，9 通灵'
-        : '玩家一：WASD，G 普攻，F T 技能，H 奥义，空格 替身，E 秘卷，R 通灵<br>玩家二：方向键，K 普攻，J I 技能，L 奥义，N 替身，U 秘卷，O 通灵';
+    : l.length > 1 ? `玩家一：${line(l[0])}<br>玩家二：${line(l[1])}` : `${line(l[0])}　Esc 暂停`;
 }
+
+// ---------- 改按键 ----------
+let waiting = null; // 正在等玩家按下新键：[玩家, 动作]
+function drawKeys() {
+  const l = binds[layout()];
+  $('klist').innerHTML = l.map((m, i) => `<div><h3>${l.length > 1 ? `玩家${i ? '二' : '一'}` : '你的按键'}</h3>${Object.keys(KEYNAMES).map((k) => `<button data-i="${i}" data-k="${k}" class="${waiting && waiting[0] === i && waiting[1] === k ? 'on' : ''}"><span>${KEYNAMES[k]}</span><b>${waiting && waiting[0] === i && waiting[1] === k ? '按一个键' : keyLabel(m[k])}</b></button>`).join('')}</div>`).join('');
+}
+function catchKey(e) {
+  if (e.code === 'Escape') { if (waiting) { waiting = null; drawKeys(); } else closeKeys(); e.preventDefault(); return; }
+  if (!waiting) return;
+  e.preventDefault();
+  if (!e.code || /^(Meta|F\d|Tab|CapsLock|NumLock)/.test(e.code)) return;
+  const l = binds[layout()], [i, k] = waiting, old = l[i][k];
+  l.forEach((m) => { for (const n in m) if (m[n] === e.code) m[n] = old; }); // 键已被占用，就互换
+  l[i][k] = e.code;
+  waiting = null;
+  store.set('keys', JSON.stringify(binds)); drawKeys();
+}
+function closeKeys() { waiting = null; setState('menu'); menuText(); }
 
 function moveCamera(dt) {
   let x = 0, y = 1.55, d = 11.5, look = 1.25;
   const narrow = Math.max(1, 1.5 / camera.aspect);
-  if (state === 'menu') { x = 0; d = 8.6 * Math.max(1, 1.25 / camera.aspect); y = 1.7; look = 1.05; } else {
+  if (state === 'menu' || state === 'keys') { x = 0; d = 8.6 * Math.max(1, 1.25 / camera.aspect); y = 1.7; look = 1.05; } else {
     const [a, b] = fight.f;
     x = (a.x + b.x) / 2 * 0.92; d = (8.6 + Math.abs(a.x - b.x) * 0.62) * narrow; y = 2.3 + d * 0.085; look = 1.35;
     if (zoomOn > 0) { zoomOn -= dt; x = fight.f[zoom].x + fight.f[zoom].face * 0.4; d = 4.6 * Math.min(1.5, narrow); y = 1.35; look = 1.25; }
@@ -963,10 +998,10 @@ function frame(now) {
 
 // ---------- 操作 ----------
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === 'KeyM' && !e.repeat) toggleSound();
+  if (state === 'keys') { catchKey(e); return; }
   if (e.code === 'Escape' && !e.repeat) { if (state === 'fight') pause(); else if (state === 'pause') resume(); return; }
   if (state === 'menu' && e.code === 'Enter' && e.target.tagName !== 'BUTTON') { begin(); return; }
+  if (e.metaKey || e.altKey || (e.ctrlKey && !e.code.startsWith('Control') && state !== 'fight')) return;
   const k = keyOf(e.code);
   if (state !== 'fight' || !k) return;
   e.preventDefault();
@@ -1008,6 +1043,10 @@ for (const i of [0, 1]) $('k' + i).addEventListener('click', (e) => {
 $('modes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; ladder = null; slots = [0, 0]; store.set('mode', mode); [0, 1].forEach((i) => setHero(i, squads[i][0])); menuText(); });
 $('fmt').addEventListener('click', () => { team = !team; slots = [0, 0]; store.set('team', team ? 'yes' : 'no'); menuText(); });
 $('lvl').addEventListener('click', () => { level = (level + 1) % 3; store.set('level', level); menuText(); });
+$('kb').addEventListener('click', () => { waiting = null; setState('keys'); drawKeys(); });
+$('klist').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; waiting = [Number(b.dataset.i), b.dataset.k]; b.blur(); drawKeys(); });
+$('kdef').addEventListener('click', () => { binds[layout()] = copyKeys()[layout()]; waiting = null; store.set('keys', JSON.stringify(binds)); drawKeys(); });
+$('kok').addEventListener('click', closeKeys);
 $('np').addEventListener('click', () => { numpad = !numpad; store.set('numpad', numpad ? 'yes' : 'no'); menuText(); });
 $('snd').addEventListener('click', toggleSound);
 $('go').addEventListener('click', begin);
