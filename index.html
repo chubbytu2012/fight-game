@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>影月对决</title>
+<meta name="claude:search" content="3D 忍者格斗网页游戏。四名原创忍者，普攻连招、两个技能、奥义大招和替身。可以和电脑打，也可以两个人用一个键盘对战。月夜神社场景。Ninja arena fighting game, versus, two players.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0d2233;color:#fff;touch-action:none;
+  font:16px/1.4 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:8px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,.brush{font-family:"Xingkai SC","STXingkai","KaiTi","STKaiti","Noto Serif SC",serif}
+
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.fight #hud,.pause #hud{display:block}
+#top{position:absolute;top:10px;left:14px;right:14px;display:grid;grid-template-columns:1fr 70px 1fr;gap:10px;align-items:start}
+.side{text-shadow:0 1px 3px #000}
+.side.r{direction:rtl}.side.r>*{direction:ltr}
+.nm{display:flex;gap:8px;align-items:center;font-weight:700;font-size:17px}
+.side.r .nm{flex-direction:row-reverse}
+.win{width:13px;height:13px;border-radius:50%;border:2px solid #fff}.win.on{background:#ffd23f}
+.hp{position:relative;height:20px;background:#0009;border:2px solid #fff;border-radius:3px;overflow:hidden;transform:skewX(-18deg);margin:3px 4px}
+.side.r .hp{transform:skewX(18deg)}
+.hp i{position:absolute;inset:0;transform-origin:left;background:#fff}
+.hp i+i{background:linear-gradient(#ffe36b,#ff9d1e)}
+.hp.low i+i{background:#ff3b30}
+.side.r .hp i{transform-origin:right}
+.en{display:flex;gap:4px;width:62%;margin:5px 2px}
+.en b{flex:1;height:8px;background:#0009;border-radius:4px;overflow:hidden}
+.en b i{display:block;height:100%;background:#3fd0ff}
+.side.r .en{flex-direction:row-reverse}
+.en.full b i{background:#ff4fd8}
+#clock{text-align:center;font-size:40px;font-weight:800;line-height:1.15;background:#0b1c2acc;border-radius:10px;font-variant-numeric:tabular-nums}
+.combo{position:absolute;top:30%;font-style:italic;font-weight:900;font-size:22px;opacity:0;transition:opacity .25s;text-shadow:0 2px 6px #000}
+.combo b{font-size:60px;color:#ffd23f;line-height:1}
+#c0{left:26px}#c1{right:26px;text-align:right}
+#say{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:clamp(50px,11vw,110px);line-height:1;text-shadow:0 4px 0 #a01520,0 8px 24px #000}
+#say.go{animation:say .35s ease-out}
+@keyframes say{from{transform:scale(2.2);opacity:0}}
+#cut{position:absolute;left:0;right:0;top:64%;height:130px;display:none;align-items:center;overflow:hidden;clip-path:polygon(0 18%,100% 0,100% 82%,0 100%)}
+#cut.go{display:flex;animation:cut .9s both}
+@keyframes cut{0%{transform:scaleY(0)}12%{transform:none}85%{transform:none;opacity:1}100%{opacity:0;transform:scaleY(.2)}}
+#cut span{font-size:clamp(46px,9vw,88px);line-height:1;padding:0 6vw;white-space:nowrap;text-shadow:0 3px 14px #0009;animation:slide .9s both}
+#cut.r{justify-content:flex-end}
+@keyframes slide{from{transform:translateX(-70px)}to{transform:translateX(50px)}}
+.pad{position:absolute;bottom:12px;display:flex;gap:7px}
+#p0{left:14px}#p1{right:14px}
+.sk{position:relative;width:66px;height:58px;padding:5px 2px;border-radius:9px;background:#0b1c2ad0;border:2px solid #fff6;text-align:center;font-size:13px;line-height:1.25;overflow:hidden}
+.sk kbd{display:block;font:800 18px/1.3 sans-serif}
+.sk i{position:absolute;inset:0;background:#000a;transform-origin:bottom;transform:scaleY(0)}
+.sk.hot{background:#d3208f;border-color:#fff;animation:hot .6s infinite alternate}
+@keyframes hot{to{box-shadow:0 0 18px #ff4fd8}}
+
+#touch{display:none}
+.touch.fight #touch{display:block}.touch .pad{display:none}
+#stick{position:absolute;left:0;bottom:0;width:45vw;height:62vh;pointer-events:auto}
+#knob,#base{position:absolute;border-radius:50%;pointer-events:none}
+#base{width:120px;height:120px;left:28px;bottom:28px;background:#fff2;border:2px solid #fff6}
+#knob{width:54px;height:54px;left:61px;bottom:61px;background:#fffb}
+.tb{position:absolute;padding:0;border-radius:50%;pointer-events:auto;background:#0b1c2acc;border:2px solid #fff9;font-weight:700;font-size:14px;overflow:hidden}
+.tb i{position:absolute;inset:0;background:#000a;transform-origin:bottom;transform:scaleY(0);pointer-events:none}
+.tb.hot{background:#d3208f}
+#ta{right:22px;bottom:22px;width:96px;height:96px;font-size:20px;background:#c9302cdd}
+#ts1{right:132px;bottom:20px;width:68px;height:68px}#ts2{right:112px;bottom:98px;width:68px;height:68px}
+#tdodge{right:212px;bottom:20px;width:60px;height:60px}#tult{right:28px;bottom:130px;width:72px;height:72px;font-size:17px}
+
+#menu{position:fixed;inset:0;display:none;padding:14px clamp(14px,3vw,40px);grid-template:auto 1fr auto/1fr 1fr;gap:8px;pointer-events:none}
+.menu #menu{display:grid}
+#menu button,#menu select{pointer-events:auto}
+#head{grid-column:1/3;text-align:center;text-shadow:0 3px 12px #000c}
+h1{margin:0;font-size:clamp(40px,8vw,84px);line-height:1;font-weight:400}
+#res{font-size:18px;min-height:25px}
+.pick{align-self:center;display:grid;gap:8px;width:min(230px,36vw)}
+#k1{justify-self:end}
+.pick p{margin:0;font-weight:700;text-shadow:0 1px 4px #000}
+.pick button{display:block;text-align:left;padding:7px 12px;min-height:46px;background:#0b1c2ad9;border-left:7px solid var(--c);font-size:13px;line-height:1.3}
+.pick button b{font-size:18px;margin-right:6px}
+.pick button.on{background:var(--c);color:#14101c}
+#foot{grid-column:1/3;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+#foot button{min-height:48px;padding:0 20px;font-weight:700;background:#0b1c2ae6}
+#foot button.on{background:#fff;color:#14202b}
+#foot #go{background:#d9262e;font-size:22px;padding:0 42px}
+#help{flex-basis:100%;text-align:center;font-size:14px;text-shadow:0 1px 4px #000}
+#rest{position:fixed;inset:0;display:none;place-content:center;gap:12px;background:#06121cc9;text-align:center}
+.pause #rest{display:grid}
+#rest h2{margin:0;font-size:40px}#rest button{min-height:52px;min-width:240px;font-size:19px;font-weight:700;background:#d9262e}#rest button+button{background:#24465c}
+@media(max-height:480px){h1{font-size:34px}#res,#help{display:none}.pick{gap:5px}.pick button{min-height:38px;padding:3px 10px}.pick button span{display:none}#foot button{min-height:42px}}
+@media(max-width:620px){.sk{width:52px;font-size:11px}.pick{width:42vw}.pick button span{display:none}#top{grid-template-columns:1fr 54px 1fr;gap:5px}#clock{font-size:30px}.nm{font-size:14px;gap:5px}#foot button{padding:0 13px}}
+@media(prefers-reduced-motion:reduce){.sk.hot,#cut span{animation:none}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="top"><div class="side"></div><div id="clock"></div><div class="side r"></div></div>
+  <div class="combo" id="c0"></div><div class="combo" id="c1"></div>
+  <div id="cut"><span class="brush"></span></div>
+  <div id="say" class="brush"></div>
+  <div class="pad" id="p0"></div><div class="pad" id="p1"></div>
+  <div id="touch"><div id="stick"><div id="base"></div><div id="knob"></div></div>
+    <button class="tb" id="ta" data-k="a">攻击</button><button class="tb" id="ts1" data-k="s1"></button><button class="tb" id="ts2" data-k="s2"></button>
+    <button class="tb" id="tdodge" data-k="dodge"></button><button class="tb" id="tult" data-k="ult"></button></div>
+</div>
+<div id="menu">
+  <div id="head"><h1>影月对决</h1><div id="res">选好忍者，开打</div></div>
+  <div class="pick" id="k0"></div><div class="pick" id="k1"></div>
+  <div id="foot">
+    <button id="mcpu">打电脑</button><button id="mduo">双人对战</button><button id="lvl"></button><button id="snd"></button><button id="go">开战</button>
+    <div id="help"></div>
+  </div>
+</div>
+<div id="rest"><h2>暂停</h2><button id="cont">继续</button><button id="quit">回到选人</button></div>
+<script src="lib/three.min.js"></script>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
